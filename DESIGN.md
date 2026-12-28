@@ -90,7 +90,7 @@ One named motion per element, transform and opacity only:
 - Hero: the one peak (scroll = night to day, cursor moves the sun).
 - Nav indicator: spring slide. Buttons and links: spring lift and press (CSS `linear()` spring,
   ease-out fallback).
-- DATproof grid: fills once when it enters view (real data filling in).
+- DATproof window: its own live picture, redrawn by its daily build. No motion of its own.
 - How it's built: spring open.
 - Everything else is still. Reduced motion: no travel, fades allowed, every element visible at rest.
 

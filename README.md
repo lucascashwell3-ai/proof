@@ -5,7 +5,7 @@ A hand-built portfolio of shipped products. **[Live site](https://lucascashwell3
 | Product | What it is | Links |
 |---|---|---|
 | **Skillproof** | A malice-checked catalog of Claude skills, plus a skill that installs the right one into your setup. | [site](https://lucascashwell3-ai.github.io/Skillproof/) · [repo](https://github.com/lucascashwell3-ai/Skillproof) |
-| **DATproof** | Corporate Bitcoin purchase data for digital asset treasuries, linked to the filings and rebuilt daily. | [site](https://lucascashwell3-ai.github.io/datproof/) · [repo](https://github.com/lucascashwell3-ai/datproof) |
+| **DATproof** | Where idle cash can earn more than a savings account, with the record and the risks. Rebuilt daily. | [site](https://datproof.com/) · [repo](https://github.com/lucascashwell3-ai/datproof) |
 | **Modelproof** | Which AI model should you actually use? An independent, sourced decision tool. | [site](https://lucascashwell3-ai.github.io/modelproof/) · [repo](https://github.com/lucascashwell3-ai/modelproof) |
 | rls-guard | An MCP server that audits your Supabase row-level security and hands you the fix SQL. | [npm](https://www.npmjs.com/package/rls-guard-mcp) |
 
@@ -19,17 +19,10 @@ Plain HTML, CSS and JS. No framework, no build step, no runtime dependencies: Gi
 root as it is. Fonts are self-hosted in `assets/fonts/`. Every word and number shows with JS off, and the sky
 falls back to CSS when WebGL is missing.
 
-## DATproof data
+## DATproof window
 
-The DATproof window's grid and total come from the CSVs in `data/datproof/`, a snapshot of the purchase
-filings in the [DATproof repo](https://github.com/lucascashwell3-ai/datproof) (commit 61678a0, 2026-09-28).
-After updating them, rewrite the window in `index.html`:
-
-```bash
-node scripts/build-datproof.mjs
-```
-
-It replaces what sits between the `datproof:grid` markers. Same CSVs, same bytes.
+It shows `https://datproof.com/og.png`, the picture DATproof's daily build redraws, so its figures stay current without
+an update here. `assets/img/datproof.png` is a saved copy for when that address can't be reached.
 
 ## Run and check
 
@@ -42,7 +35,7 @@ npm run verify -- --quick    # skip Lighthouse and the sunset scan
 ```
 
 `verify` prints one line per check, PASS, FAIL or SKIP, and exits non-zero on any FAIL. It covers console
-errors, phone-width overflow, visibility and paint with reduced motion and with JS off, the DATproof total
-against the CSVs, the grid fill, the hero's GPU time and fallbacks, the back/forward cache, every outside link,
+errors, phone-width overflow, visibility and paint with reduced motion and with JS off, the DATproof
+window's picture and link, the hero's GPU time and fallbacks, the back/forward cache, every outside link,
 and Lighthouse. The link check uses the installed Google Chrome. LinkedIn answers every automated client
 with a 999, so that one link prints SKIP and needs a check by hand.
