@@ -20,7 +20,6 @@ import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { serve } from './serve.mjs';
 import { sunsetScan, gpuFrameTime, bfcacheRestore, noWebGL, heroReady, frameCounts, fontMetricFallback, gpuLaunchOptions, bfcacheLaunchOptions } from './checks/hero.mjs';
-import { csvTotal, pageTotal } from './checks/datproof.mjs';
 
 const REPO = resolve(fileURLToPath(new URL('.', import.meta.url)), '..');
 const T0 = Date.now();
@@ -169,7 +168,7 @@ const PAGE_LIB = () => {
 // fully visible at some point of the scroll (e.g. the hero word at the top, a section once it is in view).
 // Collects from the whole <body>: every element in `selector`, plus any element with a text node of its own
 // (so span, em, b, time and every other bit of text count with no list to keep up). Inside an <svg> only the
-// DATproof grid cells and <text> count; <title>/<desc> and friends never render. Collected again at every step, so
+// <text> counts; <title>/<desc> and friends never render. Collected again at every step, so
 // content the page's own script writes later (the footer's measured numbers) is checked too; an element the script
 // has since replaced is dropped at the end and counted apart.
 const VIS_PROBE = ({ jsOff, selector, finish }) => {
@@ -180,7 +179,7 @@ const VIS_PROBE = ({ jsOff, selector, finish }) => {
     for (const el of document.body.querySelectorAll('*')) {
       if (st.set.has(el) || NEVER.test(el.tagName) || el.closest('script,style,template') || el.id === '__hitpe') continue;
       const svg = el.tagName.toLowerCase() !== 'svg' && el.closest('svg');
-      if (svg) { if (el.matches('.dp-rows path[data-w]') || (/^(text|tspan)$/i.test(el.tagName) && own(el))) st.set.add(el); continue; }
+      if (svg) { if (/^(text|tspan)$/i.test(el.tagName) && own(el)) st.set.add(el); continue; }
       if (el.matches(selector) || own(el)) st.set.add(el);
     }
     st.els = [...st.set];
@@ -220,28 +219,26 @@ const VIS_PROBE = ({ jsOff, selector, finish }) => {
     if (rn >= rp) st.best.set(el, state);
   }
   if (!finish) return null;
-  let checked = 0, exempt = 0, closedN = 0, empty = 0, crop = 0, toggle = 0, gridCells = 0, gridOk = 0, gone = 0;
+  let checked = 0, exempt = 0, closedN = 0, empty = 0, crop = 0, toggle = 0, gone = 0;
   const fails = [];
   for (const el of st.els) {
     if (!el.isConnected) { gone++; continue; }
     const s = st.best.get(el);
-    const isCell = el.matches('.dp-rows path[data-w]');
-    if (isCell) gridCells++;
     if (s === 'exempt') { exempt++; continue; }
     if (s === 'closed') { closedN++; continue; }
     if (s === 'empty') { empty++; continue; }
     if (s === 'crop') { crop++; continue; }
     if (s === 'toggle') { toggle++; continue; }
     checked++;
-    if (s === 'ok') { if (isCell) gridOk++; continue; }
-    fails.push({ el: sel(el), why: s ? s.why : 'not connected', cell: isCell });
+    if (s === 'ok') continue;
+    fails.push({ el: sel(el), why: s ? s.why : 'not connected' });
   }
   const hit = st.hit || { tested: 0, core: 0, other: 0, otherOf: 0, fails: [] };
-  for (const f of hit.fails) fails.push({ el: f.el, why: f.why, cell: false });
+  for (const f of hit.fails) fails.push({ el: f.el, why: f.why });
   const kinds = {};
   for (const el of st.els) { if (!el.isConnected) continue; const k = el.tagName.toLowerCase(); kinds[k] = (kinds[k] || 0) + 1; }
   delete window.__vis;
-  return { total: st.els.length - gone, gone, checked, exempt, closed: closedN, empty, crop, toggle, gridCells, gridOk, fails,
+  return { total: st.els.length - gone, gone, checked, exempt, closed: closedN, empty, crop, toggle, fails,
     hit: { tested: hit.tested, core: hit.core, other: hit.other, otherOf: hit.otherOf, fails: hit.fails.length },
     landmarks: ['header', 'nav', 'main', 'footer', 'h1', 'dt', 'dd'].map(k => `${k} ${kinds[k] || 0}`).join(', ') };
 };
@@ -403,7 +400,7 @@ async function stepScroll(page, { frac = 0.6, wait = 250, onStep } = {}) {
 
 // landmarks and every kind of content element; VIS_PROBE adds any element with its own text on top of these
 const VIS_SELECTOR = 'header,nav,main,footer,h1,h2,h3,h4,h5,h6,p,li,dt,dd,a,button,figcaption,summary,label,time,' +
-  'img,picture,video,svg,figure,[data-total],.win,.mat,.dp-rows path[data-w]';
+  'img,picture,video,svg,figure,.win,.mat';
 
 async function visibilityRun(browser, url, ctxOpts, jsOff, openPanels = false) {
   const { ctx, page } = await fresh(browser, ctxOpts);
@@ -437,8 +434,7 @@ async function visibilityRun(browser, url, ctxOpts, jsOff, openPanels = false) {
 }
 
 function visLine(label, check, r) {
-  const fl = r.fails.filter(f => !f.cell);
-  const cellFails = r.fails.length - fl.length;
+  const fl = r.fails;
   const shown = fl.slice(0, 4).map(f => `${f.el} [${f.why}]`).join('; ');
   const extra = [];
   if (r.exempt) extra.push(`${r.exempt} sr-only`);
@@ -452,14 +448,14 @@ function visLine(label, check, r) {
   line(ok, label, check, `whole body, ${r.total} elements (${r.landmarks}): ${r.checked - styleFails}/${r.checked} visible` +
     (extra.length ? ` (skipped: ${extra.join(', ')})` : '') +
     `; paint hit-test ${r.hit.tested - r.hit.fails}/${r.hit.tested} (every text element that passed: ${r.hit.core} headings/links/buttons/dt/dd + ${r.hit.other} other)` +
-    (cellFails ? `; ${cellFails} grid cells hidden` : '') + (shown ? `; failures: ${shown}` + (fl.length > 4 ? ` +${fl.length - 4} more` : '') : '') +
+    (shown ? `; failures: ${shown}` + (fl.length > 4 ? ` +${fl.length - 4} more` : '') : '') +
     (r.checked === 0 ? '; nothing found in body' : ''));
 }
 
 // ---------- page checks ----------
 const isWho = p => /(^|\/)who\/?(index\.html)?$/.test(p);
 
-async function mainPageChecks(browser, P, csv) {
+async function mainPageChecks(browser, P) {
   const { ctx, page } = await fresh(browser, DESK);
   const errors = watchErrors(page, P.url);
   const out = { links: [] };
@@ -487,18 +483,18 @@ async function mainPageChecks(browser, P, csv) {
           h1: document.querySelectorAll('h1').length, hasNav: !!document.querySelector('nav,[role=navigation]'),
           nav: all.filter(a => a.inNav).map(a => ({ raw: a.raw, href: a.u && a.u.href, path: a.u && a.u.pathname, hash: a.u && a.u.hash, same: a.u && a.u.origin === location.origin })),
           any: all.map(a => a.u && a.u.href).filter(Boolean),
-          ids: ['skillproof', 'datproof', 'modelproof', 'who'].filter(id => document.getElementById(id)),
+          ids: ['alphaalign', 'datproof', 'skillproof', 'modelproof', 'who'].filter(id => document.getElementById(id)),
         };
       });
       line(s.h1 === 1, P.label, '11 exactly one h1', `${s.h1} h1`);
       if (P.role === 'home') {
         // Who am I is a section of the home page now: the nav scrolls to #who like the three products
-        const want = ['skillproof', 'datproof', 'modelproof', 'who'];
+        const want = ['alphaalign', 'datproof', 'skillproof', 'modelproof', 'who'];
         const miss = want.filter(id => !s.nav.some(a => a.hash === '#' + id)).map(id => '#' + id);
         const noTarget = want.filter(id => !s.ids.includes(id)).map(id => '#' + id);
         line(s.hasNav && !miss.length && !noTarget.length, P.label, '11 nav links',
           !s.hasNav ? 'no <nav> element' :
-            `${s.nav.length} nav links` + (miss.length ? `; missing ${miss.join(' ')}` : '; has #skillproof #datproof #modelproof #who') +
+            `${s.nav.length} nav links` + (miss.length ? `; missing ${miss.join(' ')}` : '; has #alphaalign #datproof #skillproof #modelproof #who') +
             (noTarget.length ? `; no element with id ${noTarget.join(' ')}` : ''));
       } else {
         const want = [
@@ -520,19 +516,26 @@ async function mainPageChecks(browser, P, csv) {
         line(t === 'Proof', P.label, '8a hero h1 text', t === null ? 'no h1' : JSON.stringify(t));
       });
 
-      // 9. DATproof numbers
-      await guard(P.label, '9 DATproof total', async () => {
-        const has = await page.evaluate(() => !!document.querySelector('.dp-num'));
-        if (!has) { line(false, P.label, '9 DATproof total', 'no DATproof block (.dp-num) on page'); return; }
-        const t = await pageTotal(page);
-        const exact = t.dataTotal === csv.total;
-        const shownOk = t.shown === Math.round(csv.total);
-        const d = new Date(t.throughText + ' 00:00 UTC');
-        const textIso = isNaN(d) ? null : d.toISOString().slice(0, 10);
-        const thruOk = t.through === csv.through && textIso === csv.through;
-        line(exact && shownOk && thruOk, P.label, '9 DATproof total',
-          `data-total ${t.dataTotal} vs CSV ${csv.totalExact} (${csv.rows} buys) ${exact ? '=' : '≠'}; shown ${t.shown} vs round ${Math.round(csv.total)} ${shownOk ? '=' : '≠'}; ` +
-          `through ${t.through} "${t.throughText}" vs CSV ${csv.through} ${thruOk ? '=' : '≠'}`);
+      // 9. DATproof and AlphaAlign windows: each picture draws, comes from that product's live site, and Visit goes there
+      for (const [id, cls, host] of [['datproof', 'dpx', 'datproof.com'], ['alphaalign', 'aax', 'alphaalign.ai']]) {
+        const check = `9 ${id} window`;
+        await guard(P.label, check, async () => {
+          const at = `#${id} .${cls} img`, img = page.locator(at);
+          if (!await img.count()) { line(false, P.label, check, `no picture (${at})`); return; }
+          await img.scrollIntoViewIfNeeded();
+          await page.waitForFunction(q => { const i = document.querySelector(q); return i.complete && i.naturalWidth > 0; }, at, { timeout: 15000 }).catch(() => {});
+          const d = await img.evaluate(i => ({ w: i.naturalWidth, h: i.naturalHeight, src: i.currentSrc }));
+          const href = await page.locator(`#${id} a.visit`).getAttribute('href');
+          const live = !!d.src && new URL(d.src).hostname === host;
+          line(d.w === 1200 && d.h === 630 && live && href === `https://${host}/`, P.label, check,
+            `${d.w}x${d.h} from ${live ? 'the live site' : 'the saved copy: ' + d.src}; Visit ${href}`);
+        });
+      }
+
+      // 9b. no line still waits to be confirmed
+      await guard(P.label, '9b nothing to confirm', async () => {
+        const n = await page.locator('main mark').count();
+        line(n === 0, P.label, '9b nothing to confirm', `${n} marked lines`);
       });
 
       // 10. How it's built
@@ -611,62 +614,6 @@ async function phoneOverflow(browser, P, wantLcp) {
     line(ok, P.label, '2 no horizontal scroll 390', `scrollWidth ${sw} / clientWidth ${vw}; ` +
       (worst ? `worst element ${worst.el} sticks out ${worst.over}px (x ${worst.left}..${worst.right})` : `0 of ${n} elements past the viewport`));
     return lcp;
-  } finally { await ctx.close(); }
-}
-
-// ---------- DATproof grid fill, motion on ----------
-// The grid is complete in the HTML; with motion on, the script hides the cells until the grid scrolls into view,
-// then fills them once. Proves: hidden before entering view, filling just after, all visible 3 s later, and
-// scrolling away and back never replays it (every cell stays at full opacity on every frame after returning).
-async function gridFillCheck(browser, P) {
-  const { ctx, page } = await fresh(browser, { ...DESK, reducedMotion: 'no-preference' });
-  const errors = watchErrors(page, P.url);
-  try {
-    await page.goto(P.url, { waitUntil: 'load' });
-    await sleep(800);   // the observer's first report arms the fill
-    const count = () => page.evaluate(() => {
-      const rows = document.getElementById('dpRows'); if (!rows) return null;
-      const cells = [...rows.querySelectorAll('path[data-w]')], r = rows.getBoundingClientRect();
-      let hidden = 0, part = 0, running = 0;
-      for (const c of cells) {
-        let o = 1; for (let a = c; a && a.nodeType === 1; a = a.parentElement) o *= parseFloat(getComputedStyle(a).opacity);
-        if (o < 0.01) hidden++; else if (o < 0.99) part++;
-        running += c.getAnimations().filter(a => a.playState === 'running').length;
-      }
-      return { n: cells.length, hidden, part, running, inView: r.top < innerHeight && r.bottom > 0 };
-    });
-    const before = await count();
-    if (!before) { line(false, P.label, '9 DATproof grid fill (motion)', 'no #dpRows on page'); return; }
-    await page.evaluate(() => document.getElementById('dpRows').scrollIntoView({ block: 'center', behavior: 'instant' }));
-    await sleep(250);
-    const during = await count();
-    await sleep(3000);
-    const after = await count();
-    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
-    await sleep(800);
-    const again = await page.evaluate(async () => {
-      const rows = document.getElementById('dpRows'), cells = [...rows.querySelectorAll('path[data-w]')];
-      rows.scrollIntoView({ block: 'center', behavior: 'instant' });
-      let minO = 1, frames = 0, running = 0;
-      const t0 = performance.now();
-      while (performance.now() - t0 < 1500) {
-        await new Promise(r => requestAnimationFrame(r)); frames++;
-        let run = 0;
-        for (const c of cells) {
-          let o = 1; for (let a = c; a && a.nodeType === 1; a = a.parentElement) o *= parseFloat(getComputedStyle(a).opacity);
-          minO = Math.min(minO, o); run += c.getAnimations().filter(a => a.playState === 'running').length;
-        }
-        running = Math.max(running, run);
-      }
-      return { minO: Math.round(minO * 100) / 100, frames, running };
-    });
-    const filled = !before.inView && before.n > 0 && before.hidden === before.n && during.hidden + during.part > 0;
-    const ok = filled && after.hidden === 0 && after.part === 0 && again.minO >= 0.99 && again.running === 0 && !errors.length;
-    line(ok, P.label, '9 DATproof grid fill (motion)',
-      `before view ${before.hidden}/${before.n} hidden${before.inView ? ' (grid already in view at load)' : ''}; ` +
-      `250 ms after entering ${during.hidden} hidden, ${during.part} fading; 3 s later ${after.hidden}/${after.n} hidden, ${after.part} fading; ` +
-      `away and back: min cell opacity ${again.minO} over ${again.frames} frames, ${again.running} animations running; ${errors.length} errors` +
-      (errors.length ? ': ' + errors.slice(0, 2).join(' | ') : ''));
   } finally { await ctx.close(); }
 }
 
@@ -898,7 +845,6 @@ async function main() {
   if (!base.endsWith('/')) base += '/';
   const pages = PAGE_PATHS.map(p => ({ label: p, url: new URL(p.replace(/^\/+/, ''), base).href, role: isWho(p) ? 'who' : 'home' }));
   PW = Math.max(4, ...pages.map(p => p.label.length));
-  const csv = csvTotal(resolve(REPO, 'data/datproof'));
 
   const live = [];
   for (const P of pages) {
@@ -912,7 +858,7 @@ async function main() {
 
   const linkMap = new Map();
   let away = null;
-  for (const c of ['assets/site.css', 'assets/datproof.js']) {
+  for (const c of ['assets/site.css', 'assets/site.js']) {
     try { const r = await fetch(new URL(c, base)); if (r.ok) { away = new URL(c, base).href; break; } } catch {}
   }
 
@@ -921,7 +867,7 @@ async function main() {
   try {
     for (const P of live) {
       note(`page checks ${P.label}`);
-      const m = await guard(P.label, '1 page checks', () => mainPageChecks(gpu, P, csv));
+      const m = await guard(P.label, '1 page checks', () => mainPageChecks(gpu, P));
       for (const u of (m && m.links) || []) {
         let ext = false;
         try { const x = new URL(u); ext = x.protocol === 'mailto:' || ((x.protocol === 'http:' || x.protocol === 'https:') && x.origin !== new URL(P.url).origin) || !/^(https?|mailto):$/.test(x.protocol); } catch {}
@@ -932,7 +878,6 @@ async function main() {
       await guard(P.label, '3 reduced-motion visibility', async () => {
         const r = await visibilityRun(gpu, P.url, { reducedMotion: 'reduce' }, false);
         visLine(P.label, '3 reduced-motion visibility', r);
-        if (P.role === 'home') line(r.gridCells > 0 && r.gridOk === r.gridCells, P.label, '9 DATproof grid (reduced mo.)', r.gridCells ? `${r.gridOk}/${r.gridCells} cells visible` : 'no grid cells (.dp-rows path[data-w])');
       });
       if (P.role === 'home') await guard(P.label, '3b reduced-motion, panels open', async () => {
         const r = await visibilityRun(gpu, P.url, { reducedMotion: 'reduce' }, false, true);
@@ -942,9 +887,7 @@ async function main() {
       await guard(P.label, '4 JS-off visibility', async () => {
         const r = await visibilityRun(gpu, P.url, { javaScriptEnabled: false }, true);
         visLine(P.label, '4 JS-off visibility', r);
-        if (P.role === 'home') line(r.gridCells > 0 && r.gridOk === r.gridCells, P.label, '9 DATproof grid (JS off)', r.gridCells ? `${r.gridOk}/${r.gridCells} cells visible` : 'no grid cells (.dp-rows path[data-w])');
       });
-      if (P.role === 'home') await guard(P.label, '9 DATproof grid fill (motion)', () => gridFillCheck(gpu, P));
     }
     for (const P of live.filter(p => p.role === 'home')) {
       note(`hero checks ${P.label}`);
