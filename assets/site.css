@@ -110,12 +110,14 @@ html:not(.js) .spv .wbody{background:url(skillproof/demo-poster.webp) center / c
   .mpx{max-height:max(440px,calc(100svh - var(--nav-h) - var(--gap-y) - 50px))}
   #modelproof .fit{max-width:840px}
   /* narrower than its column, so it lines up with the page edge like the other windows */
-  #modelproof .mat{justify-items:end}
+  #modelproof .mat{justify-items:start}
 }
 
 /* ---------- DATproof: its own share picture, redrawn by its daily build ---------- */
+/* and AlphaAlign's, from its own site */
 .dpx{background:oklch(0.155 0.014 162)}
-.dpx img{display:block;width:100%;height:auto}
+.aax{background:#f7f4ec}
+.dpx img,.aax img{display:block;width:100%;height:auto}
 
 /* ================= the page: nav, alternating rows, captions, How it's built, footer ================= */
 
@@ -283,13 +285,18 @@ html.js:not(.sx) .how:not(.open) .how-body{opacity:0;transform:translateY(-10px)
 @media (max-width:640px){
   :root{--nav-h:52px;--gap-y:24px}
   .nav-in{gap:8px}
-  .chapters{gap:0}
-  .chapters a{padding:0 6px;font-size:13.5px}
-  .chapters .who{margin-left:2px;padding-left:3px}
-  .brand{font-size:15.5px}
+  /* five links fill the row, so the name gives way to them */
+  .brand{display:none}
+  .nav-links{flex:1}
+  .chapters{gap:0;justify-content:space-between}
+  .chapters a{padding:0 4px;font-size:13px}
+  .chapters .who{margin-left:0;padding-left:3px}
 }
 @media (max-width:374px){
-  .chapters a{padding:0 4px;font-size:13px}
+  .chapters a{padding:0 2px;font-size:12.5px}
+}
+@media (max-width:340px){
+  .chapters a{padding:0 1px;font-size:11px}
 }
 
 /* ---------- reduced motion: no travel, fades stay ---------- */

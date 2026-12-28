@@ -483,18 +483,18 @@ async function mainPageChecks(browser, P) {
           h1: document.querySelectorAll('h1').length, hasNav: !!document.querySelector('nav,[role=navigation]'),
           nav: all.filter(a => a.inNav).map(a => ({ raw: a.raw, href: a.u && a.u.href, path: a.u && a.u.pathname, hash: a.u && a.u.hash, same: a.u && a.u.origin === location.origin })),
           any: all.map(a => a.u && a.u.href).filter(Boolean),
-          ids: ['skillproof', 'datproof', 'modelproof', 'who'].filter(id => document.getElementById(id)),
+          ids: ['datproof', 'alphaalign', 'skillproof', 'modelproof', 'who'].filter(id => document.getElementById(id)),
         };
       });
       line(s.h1 === 1, P.label, '11 exactly one h1', `${s.h1} h1`);
       if (P.role === 'home') {
         // Who am I is a section of the home page now: the nav scrolls to #who like the three products
-        const want = ['skillproof', 'datproof', 'modelproof', 'who'];
+        const want = ['datproof', 'alphaalign', 'skillproof', 'modelproof', 'who'];
         const miss = want.filter(id => !s.nav.some(a => a.hash === '#' + id)).map(id => '#' + id);
         const noTarget = want.filter(id => !s.ids.includes(id)).map(id => '#' + id);
         line(s.hasNav && !miss.length && !noTarget.length, P.label, '11 nav links',
           !s.hasNav ? 'no <nav> element' :
-            `${s.nav.length} nav links` + (miss.length ? `; missing ${miss.join(' ')}` : '; has #skillproof #datproof #modelproof #who') +
+            `${s.nav.length} nav links` + (miss.length ? `; missing ${miss.join(' ')}` : '; has #datproof #alphaalign #skillproof #modelproof #who') +
             (noTarget.length ? `; no element with id ${noTarget.join(' ')}` : ''));
       } else {
         const want = [
@@ -516,17 +516,26 @@ async function mainPageChecks(browser, P) {
         line(t === 'Proof', P.label, '8a hero h1 text', t === null ? 'no h1' : JSON.stringify(t));
       });
 
-      // 9. DATproof window: its picture draws, comes from the live site (so its figures are today's), and Visit goes there
-      await guard(P.label, '9 DATproof window', async () => {
-        const img = page.locator('#datproof .dpx img');
-        if (!await img.count()) { line(false, P.label, '9 DATproof window', 'no picture (.dpx img) in #datproof'); return; }
-        await img.scrollIntoViewIfNeeded();
-        await page.waitForFunction(() => { const i = document.querySelector('#datproof .dpx img'); return i.complete && i.naturalWidth > 0; }, null, { timeout: 15000 }).catch(() => {});
-        const d = await img.evaluate(i => ({ w: i.naturalWidth, h: i.naturalHeight, src: i.currentSrc }));
-        const href = await page.locator('#datproof a.visit').getAttribute('href');
-        const live = new URL(d.src).hostname === 'datproof.com';
-        line(d.w === 1200 && d.h === 630 && live && href === 'https://datproof.com/', P.label, '9 DATproof window',
-          `${d.w}x${d.h} from ${live ? 'the live site' : 'the saved copy: ' + d.src}; Visit ${href}`);
+      // 9. DATproof and AlphaAlign windows: each picture draws, comes from that product's live site, and Visit goes there
+      for (const [id, cls, host] of [['datproof', 'dpx', 'datproof.com'], ['alphaalign', 'aax', 'alphaalign.ai']]) {
+        const check = `9 ${id} window`;
+        await guard(P.label, check, async () => {
+          const at = `#${id} .${cls} img`, img = page.locator(at);
+          if (!await img.count()) { line(false, P.label, check, `no picture (${at})`); return; }
+          await img.scrollIntoViewIfNeeded();
+          await page.waitForFunction(q => { const i = document.querySelector(q); return i.complete && i.naturalWidth > 0; }, at, { timeout: 15000 }).catch(() => {});
+          const d = await img.evaluate(i => ({ w: i.naturalWidth, h: i.naturalHeight, src: i.currentSrc }));
+          const href = await page.locator(`#${id} a.visit`).getAttribute('href');
+          const live = !!d.src && new URL(d.src).hostname === host;
+          line(d.w === 1200 && d.h === 630 && live && href === `https://${host}/`, P.label, check,
+            `${d.w}x${d.h} from ${live ? 'the live site' : 'the saved copy: ' + d.src}; Visit ${href}`);
+        });
+      }
+
+      // 9b. no line still waits to be confirmed
+      await guard(P.label, '9b nothing to confirm', async () => {
+        const n = await page.locator('main mark').count();
+        line(n === 0, P.label, '9b nothing to confirm', `${n} marked lines`);
       });
 
       // 10. How it's built

@@ -81,7 +81,7 @@ Light mode only. The dark windows need the light ground to read as objects.
   16px filled icon (Phosphor Fill, one ink) where the icon carries meaning.
 - **How it's built:** a disclosure under each caption. The panel opens with a grid-rows spring;
   `aria-expanded` on the button; content is in the DOM and readable without script.
-- **Nav:** appears after the hero. Wordmark + Skillproof · DATproof · Modelproof · Who am I, with a
+- **Nav:** appears after the hero. Wordmark (not on phones) + DATproof · AlphaAlign · Skillproof · Modelproof · Who am I, with a
   2px ink indicator that springs to the active chapter.
 - **Focus:** a 2px ink ring offset 4px that springs in. Never removed.
 
