@@ -4,15 +4,15 @@ A hand-built portfolio of shipped products. **[Live site](https://lucascashwell3
 
 | Product | What it is | Links |
 |---|---|---|
+| **AlphaAlign** | A commercial intelligence platform for healthcare investors and leaders, founded and built by my dad. I advise on design, technology and operations. | [site](https://alphaalign.ai/) |
 | **DATproof** | The case for digital credit and digital assets, with the record and the risks, for people and AI agents. Rebuilt daily. | [site](https://datproof.com/) · [repo](https://github.com/lucascashwell3-ai/datproof) |
-| **AlphaAlign** | The always-on operating partner for healthcare investors and leaders. | [site](https://alphaalign.ai/) |
 | **Skillproof** | A malice-checked catalog of Claude skills, plus a skill that installs the right one into your setup. | [site](https://lucascashwell3-ai.github.io/Skillproof/) · [repo](https://github.com/lucascashwell3-ai/Skillproof) |
 | **Modelproof** | Which AI model should you actually use? An independent, sourced decision tool. | [site](https://lucascashwell3-ai.github.io/modelproof/) · [repo](https://github.com/lucascashwell3-ai/modelproof) |
 | rls-guard | An MCP server that audits your Supabase row-level security and hands you the fix SQL. | [npm](https://www.npmjs.com/package/rls-guard-mcp) |
 
 ## Pages
 
-- `index.html`: the home page. A WebGL sky with the word "Welcome", then DATproof, AlphaAlign, Skillproof and Modelproof,
+- `index.html`: the home page. A WebGL sky with the word "Welcome", then AlphaAlign, DATproof, Skillproof and Modelproof,
   each in its own product window with a "How it's built" note, then rls-guard.
 - `who/index.html`: who makes these, and where to find him (GitHub, LinkedIn, X, email).
 

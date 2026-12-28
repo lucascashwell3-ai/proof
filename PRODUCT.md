@@ -14,7 +14,7 @@ Proof is a portfolio of shipped products, each shown working. The page answers o
 has this person produced actual results, self-taught, on nights and weekends, or do they only talk
 about AI? Success is a visitor who clicks through to a live product and finds it holds up.
 
-Home, top to bottom: the First Light hero ("Welcome"), DATproof, AlphaAlign, Skillproof, Modelproof, and a small
+Home, top to bottom: the First Light hero ("Welcome"), AlphaAlign, DATproof, Skillproof, Modelproof, and a small
 "also shipped" line for rls-guard. A short Who am I page carries interests and contact links.
 
 ## Brand Personality
